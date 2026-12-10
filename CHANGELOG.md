@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Universal Markdown Engine v2**: Universal extraction now picks the content area by text volume, strips boilerplate (nav, cookie banners, ads, share widgets, tooltips, hidden elements, language switchers) from a copy without touching the page, and outputs fenced code blocks with language hints (including bare `<pre>` blocks), GFM tables (layout tables unwrapped), absolute link/image URLs, and compact list markers while dropping permalink anchors, skip links and `data:` images. Page-wide `<form>` wrappers are no longer removed. A new **Markdown Engine** option keeps the legacy converter available.
+
 ## [1.2.1] - 2026-04-20
 
 ### Added
