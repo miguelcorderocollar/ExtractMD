@@ -53,19 +53,22 @@ For feature work, unless the user explicitly says otherwise:
    - Ensure `CHANGELOG.md` includes the update, usually in `## [Unreleased]`.
    - Commit and push if the user has not already done so.
    - Create a PR with a concise, clear description.
-   - Approve, squash, and merge to `main`.
+   - Approve, squash, and merge into the PR's base branch: `main` for hotfixes and small changes, the active `release/*` branch for release work (see below).
 
 For small maintenance changes (such as version bumps, docs/copy-only edits, or minor metadata updates), this branch-first workflow is optional and can be skipped.
 
 ## Release Branching Workflow
 
-For versioned releases (e.g., 1.3), use a long-lived release branch:
+Versioned releases that bundle many features use a long-lived release branch. **The active release is 2.0** (`release/2.0`, tracking issue #96; plan in `docs/roadmap/2026-12-10-extractmd-analysis.md`).
 
-1. **Create release branch** from `main`: `git checkout -b release/1.3 main`
-2. **Create feature branches** from `release/1.3` (e.g., `feat/reddit-extractor`)
-3. **Merge features** into `release/1.3` via PRs; keep `main` stable
-4. **Sync hotfixes from main**: When urgent fixes land on `main`, merge into the release branch: `git checkout release/1.3 && git merge main` (use merge, not rebase, for shared branches)
-5. **Release**: When ready, merge `release/1.3` into `main`, tag `v1.3.0`, and delete the release branch
+1. **Release branch:** `release/2.0` is created from `main` and is the integration branch for all 2.0 work. Keep it releasable: every PR merged into it must pass CI.
+2. **Feature branches from the release branch:** `git checkout -b feat/<name> origin/release/2.0`. One PR per focused change; a roadmap package (for example #92) is usually several PRs.
+3. **PR base = release branch.** Open 2.0 PRs with `--base release/2.0`, never against `main`. Check the base before merging (PR #67 once landed on `main` by mistake and had to be reverted). Squash-merge into the release branch.
+4. **Changelog:** record 2.0 changes under `## [Unreleased]` on the release branch, as usual.
+5. **Hotfixes:** urgent fixes for the current store version go to `main` (branch from `main`, PR to `main`, patch release such as `1.2.2`). Then sync them into the release branch with a merge, not a rebase: `git checkout release/2.0 && git merge origin/main`.
+6. **Release:** when the tracking issue is done, open a PR from `release/2.0` to `main` and merge it with a **merge commit** (not squash, so feature history is kept). Bump the version, move the changelog section, tag `v2.0.0`, package and publish, then delete the release branch.
+
+Frozen branches: `release/1.3` and `feat/linkedin-jobs-integration` are frozen. Do not merge them; port useful pieces into new PRs against `release/2.0`.
 
 Prefer **merge** over rebase when syncing `main` into `release/*` to avoid rewriting shared history.
 
