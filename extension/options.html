@@ -535,7 +535,7 @@
             <setting-toggle
               setting-id="universalStripNav"
               label="Strip Navigation"
-              description="Remove nav, header, footer, and sidebar elements"
+              description="Remove nav, header, footer and sidebars (Auto/Main also drop cookie banners, ads and share widgets)"
               checked
             ></setting-toggle>
           </setting-group>
@@ -564,6 +564,15 @@
               description="Format code with syntax highlighting hints"
               checked
             ></setting-toggle>
+            <setting-select
+              setting-id="universalMarkdownEngine"
+              label="Markdown Engine"
+              description="Improved engine adds tables, fenced code and absolute links"
+              value="v2"
+            >
+              <option value="v2">Improved (v2)</option>
+              <option value="legacy">Legacy</option>
+            </setting-select>
             <setting-toggle
               setting-id="universalIncludeUrl"
               label="Include Page URL"

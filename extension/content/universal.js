@@ -1,7 +1,6 @@
 // Universal HTML-to-Markdown extraction for ExtractMD extension
 // Fallback module for any website without specialized extractors
 
-import TurndownService from 'turndown';
 import {
   copyToClipboard,
   showNotification,
@@ -13,90 +12,24 @@ import {
 import { incrementKpi } from '../shared/storage.js';
 import { createFloatingButton } from './components/FloatingButton.js';
 import { encode } from 'gpt-tokenizer';
+import { extractMarkdown, pickContentRoot, toMarkdownOptions } from '../shared/markdown/index.js';
+import { extractLegacyMarkdown } from './universal-legacy.js';
+
+export { createTurndownService } from './universal-legacy.js';
 
 let isProcessing = false;
 let universalObserver = null;
 let floatingButtonController = null;
 
 /**
- * Create and configure a Turndown service instance
+ * Convert the current page with the configured engine ('v2' default, 'legacy' fallback)
+ * @returns {{ markdown: string, root: Element }}
  */
-export function createTurndownService(settings) {
-  const turndown = new TurndownService({
-    headingStyle: 'atx',
-    hr: '---',
-    bulletListMarker: '-',
-    codeBlockStyle: 'fenced',
-    emDelimiter: '*',
-    strongDelimiter: '**',
-    linkStyle: 'inlined',
-  });
-
-  // Always remove these non-content elements
-  turndown.remove([
-    'script',
-    'style',
-    'noscript',
-    'svg',
-    'iframe',
-    'object',
-    'embed',
-    'form',
-    'input',
-    'button',
-    'select',
-    'textarea',
-  ]);
-
-  // Remove images if setting is disabled
-  if (!settings.universalIncludeImages) {
-    turndown.remove(['img', 'picture', 'figure']);
-  } else {
-    turndown.addRule('removeEmbeddedDataImages', {
-      filter: (node) => {
-        return node.nodeName === 'IMG' && /^data:image\//i.test(node.getAttribute('src') || '');
-      },
-      replacement: () => '',
-    });
+export function convertPageToMarkdown(doc, settings) {
+  if (settings.universalMarkdownEngine === 'legacy') {
+    return extractLegacyMarkdown(doc, settings);
   }
-
-  // Remove links if setting is disabled (keep text content)
-  if (!settings.universalIncludeLinks) {
-    turndown.addRule('removeLinks', {
-      filter: 'a',
-      replacement: (content) => content,
-    });
-  }
-
-  // Remove navigation elements if setting is enabled
-  if (settings.universalStripNav) {
-    turndown.remove(['nav', 'header', 'footer', 'aside']);
-  }
-
-  return turndown;
-}
-
-/**
- * Simple content finder - gets the body and lets Turndown do the work
- */
-function findMainContent(mode, customSelector) {
-  if (mode === 'selector' && customSelector) {
-    return document.querySelector(customSelector) || document.body;
-  }
-  if (mode === 'main') {
-    return document.querySelector('main') || document.body;
-  }
-  if (mode === 'full') {
-    return document.body;
-  }
-
-  // Auto mode: try common patterns, fallback to body
-  return (
-    document.querySelector('main') ||
-    document.querySelector('[role="main"]') ||
-    document.querySelector('article') ||
-    document.body
-  );
+  return extractMarkdown(doc, toMarkdownOptions(settings));
 }
 
 /**
@@ -118,6 +51,7 @@ export async function performUniversalCopy(updateButton = false) {
           universalCustomSelector: '',
           universalStripNav: true,
           universalPreserveCodeBlocks: true,
+          universalMarkdownEngine: 'v2',
           downloadInsteadOfCopy: false,
           downloadIfTokensExceed: 0,
         },
@@ -125,24 +59,13 @@ export async function performUniversalCopy(updateButton = false) {
       );
     });
 
-    // Find the content element
-    const contentElement = findMainContent(
-      settings.universalContentMode,
-      settings.universalCustomSelector
-    );
+    const { markdown, root: contentElement } = convertPageToMarkdown(document, settings);
 
     if (!contentElement || !contentElement.textContent?.trim()) {
       throw new Error('No content found on this page');
     }
 
-    // Create Turndown service
-    const turndown = createTurndownService(settings);
-
-    // Convert to Markdown using innerHTML (Turndown handles HTML string better)
-    let md = turndown.turndown(contentElement.innerHTML);
-
-    // Clean up excessive whitespace
-    md = md.replace(/\n{3,}/g, '\n\n').trim();
+    let md = markdown;
 
     // If we got very little content, the page might use complex structures
     // Fallback to just extracting text content
@@ -261,7 +184,7 @@ async function manageFloatingButtonForUniversal() {
   const existingButton = document.getElementById('extractmd-floating-button');
 
   // Check if there's meaningful content on the page
-  const contentElement = findMainContent('auto', '');
+  const contentElement = pickContentRoot(document, 'auto');
   const hasContent = contentElement && contentElement.textContent?.trim().length > 100;
 
   if (hasContent) {

@@ -31,7 +31,12 @@ vi.mock('gpt-tokenizer', () => ({
   encode: vi.fn((text) => ({ length: Math.ceil(text.length / 4) })),
 }));
 
-import { createTurndownService } from '../../../extension/content/universal.js';
+import {
+  createTurndownService,
+  convertPageToMarkdown,
+  performUniversalCopy,
+} from '../../../extension/content/universal.js';
+import { copyToClipboard } from '../../../extension/content/utils.js';
 
 describe('Universal Module', () => {
   let dom;
@@ -336,6 +341,7 @@ describe('Universal Defaults', () => {
     expect(DEFAULTS).toHaveProperty('universalCustomSelector', '');
     expect(DEFAULTS).toHaveProperty('universalStripNav', true);
     expect(DEFAULTS).toHaveProperty('universalPreserveCodeBlocks', true);
+    expect(DEFAULTS).toHaveProperty('universalMarkdownEngine', 'v2');
   });
 
   it('should have universal settings in SETTING_SCHEMA', async () => {
@@ -349,5 +355,68 @@ describe('Universal Defaults', () => {
     expect(SETTING_SCHEMA).toHaveProperty('universalCustomSelector', 'string');
     expect(SETTING_SCHEMA).toHaveProperty('universalStripNav', 'boolean');
     expect(SETTING_SCHEMA).toHaveProperty('universalPreserveCodeBlocks', 'boolean');
+    expect(SETTING_SCHEMA).toHaveProperty('universalMarkdownEngine', 'string');
+  });
+});
+
+describe('Universal engine selection', () => {
+  const PAGE = `
+    <nav><a href="/">Home</a></nav>
+    <main>
+      <h1>Kettle manual</h1>
+      <p>${'The Brightwater kettle boils water quickly and quietly. '.repeat(8)}</p>
+      <p>See <a href="/support/faq">the FAQ</a>.</p>
+      <pre>&gt;&gt;&gt; kettle.boil()</pre>
+      <table><tr><th>Mode</th><th>Watts</th></tr><tr><td>Eco</td><td>900</td></tr></table>
+    </main>`;
+
+  let dom;
+
+  beforeEach(() => {
+    dom = new JSDOM(
+      `<!DOCTYPE html><html><head><title>Kettle</title></head><body>${PAGE}</body></html>`,
+      {
+        url: 'https://shop.example.test/manuals/kettle',
+      }
+    );
+    global.document = dom.window.document;
+    global.window = dom.window;
+  });
+
+  afterEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('uses the v2 engine by default', () => {
+    const { markdown, root } = convertPageToMarkdown(document, {});
+    expect(root.tagName).toBe('MAIN');
+    expect(markdown).toContain('[the FAQ](https://shop.example.test/support/faq)');
+    expect(markdown).toContain('```\n>>> kettle.boil()\n```');
+    expect(markdown).toContain('| Mode | Watts |');
+  });
+
+  it('keeps the legacy engine available as a fallback', () => {
+    const { markdown } = convertPageToMarkdown(document, {
+      universalMarkdownEngine: 'legacy',
+      universalIncludeLinks: true,
+      universalIncludeImages: true,
+      universalStripNav: true,
+      universalContentMode: 'auto',
+    });
+    expect(markdown).toContain('[the FAQ](/support/faq)');
+    expect(markdown).not.toContain('| Mode | Watts |');
+  });
+
+  it('copies v2 markdown with the URL header and does not mutate the page', async () => {
+    const before = document.body.innerHTML;
+    await performUniversalCopy(false);
+    expect(copyToClipboard).toHaveBeenCalledTimes(1);
+    const md = copyToClipboard.mock.calls[0][0];
+    expect(md.startsWith('# Kettle\n\n**URL:** https://shop.example.test/manuals/kettle')).toBe(
+      true
+    );
+    expect(md).toContain('# Kettle manual');
+    expect(md).not.toContain('[Home]');
+    expect(document.body.innerHTML).toBe(before);
   });
 });

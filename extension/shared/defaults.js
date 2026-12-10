@@ -67,6 +67,7 @@ export const DEFAULTS = {
   universalCustomSelector: '',
   universalStripNav: true,
   universalPreserveCodeBlocks: true,
+  universalMarkdownEngine: 'v2', // 'v2' | 'legacy'
 
   // Floating button behavior
   floatingButtonEnableDrag: true,
@@ -135,6 +136,7 @@ export const SETTING_SCHEMA = {
   universalCustomSelector: 'string',
   universalStripNav: 'boolean',
   universalPreserveCodeBlocks: 'boolean',
+  universalMarkdownEngine: 'string',
   floatingButtonEnableDrag: 'boolean',
   floatingButtonEnableDismiss: 'boolean',
   floatingButtonSize: 'string',

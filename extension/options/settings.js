@@ -61,6 +61,7 @@ const SETTING_ELEMENTS = {
   universalCustomSelector: { id: 'universalCustomSelector', type: 'text' },
   universalStripNav: { id: 'universalStripNav', type: 'checkbox' },
   universalPreserveCodeBlocks: { id: 'universalPreserveCodeBlocks', type: 'checkbox' },
+  universalMarkdownEngine: { id: 'universalMarkdownEngine', type: 'select' },
 
   // General settings
   globalEnabled: { id: 'globalEnabled', type: 'checkbox' },

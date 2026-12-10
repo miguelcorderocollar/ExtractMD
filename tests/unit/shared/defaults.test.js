@@ -71,6 +71,7 @@ describe('shared/defaults', () => {
     expect(DEFAULTS.universalCustomSelector).toBe('');
     expect(DEFAULTS.universalStripNav).toBe(true);
     expect(DEFAULTS.universalPreserveCodeBlocks).toBe(true);
+    expect(DEFAULTS.universalMarkdownEngine).toBe('v2');
 
     // Floating button settings
     expect(DEFAULTS.floatingButtonEnableDrag).toBe(true);
