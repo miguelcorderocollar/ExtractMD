@@ -116,15 +116,14 @@ The generated ZIP file (`packages/extractmd-{version}.zip`) is ready for upload 
 
 ### Release Branching
 
-For versioned releases (e.g., 1.3), use a release-branch workflow:
+Releases that bundle many features use a release branch. **The active release is 2.0** (`release/2.0`, tracked in [#96](https://github.com/miguelcorderocollar/ExtractMD/issues/96)).
 
-1. **Create a release branch** from `main`: `git checkout -b release/1.3 main`
-2. **Create feature branches** from `release/1.3` (e.g., `feat/reddit-extractor`)
-3. **Merge features** into `release/1.3` via PRs
-4. **Sync hotfixes from main**: When urgent fixes land on `main`, merge them into the release branch: `git checkout release/1.3 && git merge main`
-5. **Release**: When ready, merge `release/1.3` into `main`, tag `v1.3.0`, and delete the release branch
+1. **Branch from the release branch**: `git checkout -b feat/<name> origin/release/2.0`
+2. **Open PRs against it**: `gh pr create --base release/2.0` (not `main`)
+3. **Hotfixes go to `main`** as patch releases, then get merged into the release branch: `git checkout release/2.0 && git merge origin/main`
+4. **Release**: merge `release/2.0` into `main` with a merge commit, tag `v2.0.0`, publish, and delete the release branch
 
-Use **merge** (not rebase) when syncing `main` into `release/*` to keep history simple and avoid rewriting shared branches.
+Use **merge** (not rebase) when syncing `main` into `release/*` to keep history simple and avoid rewriting shared branches. `release/1.3` is frozen; useful pieces are being ported into 2.0.
 
 ## Architecture
 

@@ -38,7 +38,7 @@ pnpm test
 
 ### Branch Naming
 
-Create a branch from `main` using one of these prefixes:
+Create a branch using one of the prefixes below. Branch from the active release branch (currently `release/2.0`) for feature work, or from `main` for urgent fixes to the released version:
 
 - `feat/<description>` — new feature
 - `fix/<description>` — bug fix
@@ -78,7 +78,7 @@ Update `CHANGELOG.md` under `## [Unreleased]` with a brief description of your c
 ## Submitting a Pull Request
 
 1. Push your branch to your fork (or the repository if you have access)
-2. Open a pull request against `main`
+2. Open a pull request against the active release branch (currently `release/2.0`), or against `main` for urgent fixes
 3. Fill out the PR template — it will appear automatically
 4. Make sure CI checks pass
 5. A maintainer will review your PR
